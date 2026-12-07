@@ -114,14 +114,21 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     )
 endif()
 
+set(KDREPORTS_COMPILE_OPTIONS "")
 if(CMAKE_COMPILE_WARNING_AS_ERROR)
     # These -Wno-error flags are here to enable -Werror for clazy in CI
     # it doesn't mean we endorse those warnings.
     # MSVC is untested and probably will have a few hundered errors
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        add_compile_options(-Wno-error=deprecated-declarations)
+        list(APPEND KDREPORTS_COMPILE_OPTIONS -Wno-error=deprecated-declarations)
         if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-            add_compile_options(-Wno-error=documentation -Wno-error=unused-private-field -Wno-error=c++20-extensions)
+            list(
+                APPEND
+                KDREPORTS_COMPILE_OPTIONS
+                -Wno-error=documentation
+                -Wno-error=unused-private-field
+                -Wno-error=c++20-extensions
+            )
         endif()
     endif()
 endif()
@@ -172,7 +179,6 @@ if(NOT ${PROJECT_NAME}_QT6)
 endif()
 if(KDChart_FOUND)
     message(STATUS "Enabling KDChart support")
-    add_definitions(-DHAVE_KDCHART)
     if(NOT TARGET KDChart::kdchart)
         add_library(KDChart::kdchart SHARED IMPORTED)
         set_target_properties(
@@ -198,14 +204,51 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
 
 include(KDCompilerFlags)
 
-add_definitions(-DQT_NO_CAST_TO_ASCII -DQT_NO_CAST_FROM_ASCII -DQT_NO_CAST_FROM_BYTEARRAY -DQT_NO_URL_CAST_FROM_STRING)
-add_definitions(-DUSE_EXCEPTIONS -DQT_FATAL_ASSERT)
+set(KDREPORTS_COMPILE_DEFINITIONS
+    ${KD_COMPILE_DEFINITIONS}
+    QT_NO_CAST_TO_ASCII
+    QT_NO_CAST_FROM_ASCII
+    QT_NO_CAST_FROM_BYTEARRAY
+    QT_NO_URL_CAST_FROM_STRING
+    QT_FATAL_ASSERT
+)
 if(MSVC)
-    add_definitions(-D_SCL_SECURE_NO_WARNINGS)
+    list(APPEND KDREPORTS_COMPILE_DEFINITIONS _SCL_SECURE_NO_WARNINGS)
 endif()
-if(CMAKE_BUILD_TYPE MATCHES "Release")
-    add_definitions(-DNDEBUG)
+if(KDChart_FOUND)
+    # No public header depends on it: applications using KDChart know it themselves
+    list(APPEND KDREPORTS_COMPILE_DEFINITIONS HAVE_KDCHART)
 endif()
+
+# Applies KDREPORTS_COMPILE_DEFINITIONS and KDREPORTS_COMPILE_OPTIONS, as set in the calling directory.
+# For this repository's own targets; these settings never reach applications.
+function(kdreports_apply_compile_settings target)
+    target_compile_definitions(${target} PRIVATE ${KDREPORTS_COMPILE_DEFINITIONS})
+    target_compile_options(${target} PRIVATE ${KDREPORTS_COMPILE_OPTIONS})
+endfunction()
+
+# Calls kdreports_apply_compile_settings() on every compiled target in the subdirectories of the calling directory.
+function(kdreports_apply_compile_settings_to_subdirectories)
+    get_property(
+        subdirs
+        DIRECTORY
+        PROPERTY SUBDIRECTORIES
+    )
+    foreach(subdir ${subdirs})
+        get_property(
+            targets
+            DIRECTORY ${subdir}
+            PROPERTY BUILDSYSTEM_TARGETS
+        )
+        foreach(target ${targets})
+            get_target_property(type ${target} TYPE)
+            # Custom and interface targets compile nothing
+            if(type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY)$")
+                kdreports_apply_compile_settings(${target})
+            endif()
+        endforeach()
+    endforeach()
+endfunction()
 
 if(${PROJECT_NAME}_STATIC)
     set(${PROJECT_NAME}_LIBRARY_MODE "STATIC")
