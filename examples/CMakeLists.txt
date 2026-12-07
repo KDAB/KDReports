@@ -5,8 +5,7 @@
 # SPDX-License-Identifier: MIT
 #
 
-remove_definitions(-DQT_NO_CAST_FROM_BYTEARRAY)
-remove_definitions(-DQT_NO_CAST_FROM_ASCII)
+list(REMOVE_ITEM KDREPORTS_COMPILE_DEFINITIONS QT_NO_CAST_FROM_BYTEARRAY QT_NO_CAST_FROM_ASCII)
 
 add_subdirectory(tools)
 add_subdirectory(Letter)
@@ -39,3 +38,5 @@ if(KDChart_FOUND)
 else()
     message(STATUS "KDChart not found.  skipping the ChartXML example")
 endif()
+
+kdreports_apply_compile_settings_to_subdirectories()

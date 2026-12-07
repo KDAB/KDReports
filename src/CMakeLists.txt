@@ -55,6 +55,7 @@ add_library(
 add_library(
     KDReports::kdreports ALIAS kdreports
 )
+kdreports_apply_compile_settings(kdreports)
 set_target_properties(kdreports PROPERTIES OUTPUT_NAME "kdreports${${PROJECT_NAME}_LIBRARY_QTID}")
 if(${PROJECT_NAME}_STATIC)
     target_compile_definitions(kdreports PUBLIC KDREPORTS_STATICLIB)

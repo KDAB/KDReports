@@ -70,6 +70,7 @@ create_python_bindings(
     "${PyKDReports_DEPENDS}"
     ${CMAKE_CURRENT_BINARY_DIR}
 )
+kdreports_apply_compile_settings(PyKDReports)
 
 # Make module import from build dir work
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/__init__.py.cmake ${CMAKE_CURRENT_BINARY_DIR}/__init__.py @ONLY)

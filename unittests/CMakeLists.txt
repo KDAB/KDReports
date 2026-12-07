@@ -7,8 +7,7 @@
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-remove_definitions(-DQT_NO_CAST_FROM_BYTEARRAY)
-remove_definitions(-DQT_NO_CAST_FROM_ASCII)
+list(REMOVE_ITEM KDREPORTS_COMPILE_DEFINITIONS QT_NO_CAST_FROM_BYTEARRAY QT_NO_CAST_FROM_ASCII)
 
 # Adds a unittest for the specified source. the test name is derived from the source file name.
 macro(add_unittest _source)
@@ -33,6 +32,8 @@ macro(add_unittest _source)
     endif()
 
     add_executable(${_name} ${_srcs})
+
+    kdreports_apply_compile_settings(${_name})
 
     add_test(NAME kdreports-${_name} COMMAND ${_name})
     target_link_libraries(
