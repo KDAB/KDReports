@@ -39,6 +39,19 @@
       "inherits":"dev"
     },
     {
+      "name":"ci-msan",
+      "description":"msan preset for ci only",
+      "generator":"Ninja",
+      "binaryDir":"${sourceDir}/build-ci-msan",
+      "cacheVariables":{
+        "CMAKE_C_COMPILER":"clang-21",
+        "CMAKE_CXX_COMPILER":"clang++-21",
+        "CMAKE_PREFIX_PATH":"$env{QT6_DIR}",
+        "CMAKE_TOOLCHAIN_FILE":"$env{QT6_DIR}/msan.cmake"
+      },
+      "inherits":"dev"
+    },
+    {
       "name":"dev-profiling",
       "description":"Simple development preset with optimizations and debug symbols",
       "generator":"Ninja",
